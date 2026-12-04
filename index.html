@@ -360,6 +360,24 @@ body.playing #hud{display:grid}
 .bpbox b{color:var(--amber);font-family:var(--f-display);letter-spacing:.04em}
 body.grabbed #bStrike,body.grabbed #bBoost{animation:mashp .35s ease-in-out infinite alternate}
 @keyframes mashp{to{transform:scale(1.1);filter:brightness(1.4) drop-shadow(0 0 10px rgba(255,180,90,.7))}}
+
+/* ===== v1.0.1 MENÜ AKIŞI ===== */
+#ov .card>.head{position:sticky;top:calc(-1px + env(safe-area-inset-top,0px));z-index:4;background:linear-gradient(180deg,rgba(3,11,15,.97) 70%,rgba(3,11,15,.85));margin-inline:-4px;padding-inline:4px;padding-top:6px;flex-wrap:nowrap}
+#ov .card>.head h1{min-width:0}
+#ov .card>.head .b{flex:none;white-space:nowrap;font-size:13px;padding:6px 10px}
+#ov .tabs,#ov .chtabs{display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:2px}
+#ov .tabs::-webkit-scrollbar,#ov .chtabs::-webkit-scrollbar{display:none}
+#ov .tabs .b,#ov .chtabs .b{flex:none;white-space:nowrap}
+#ov .ttl.mnu{gap:14px}
+#ov .ttl.mnu .nav{grid-template-columns:1fr;gap:8px}
+#ov .ttl.mnu .nav>.b small{display:block}
+#ov .ttl.mnu .nav>.b.p{min-height:64px}
+#ov .ttl.mnu .nav>.b.hot small{color:var(--amber)}
+#ov .mwal{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:8px 12px;border:1px solid rgba(95,227,192,.13);background:rgba(5,16,20,.72);border-radius:6px;font:600 14px var(--f-display);font-variant-numeric:tabular-nums}
+#ov .mwal>img{width:64px;height:30px;object-fit:contain}
+#ov .mwal b{flex:1;letter-spacing:.06em;color:var(--ink)}
+#ov .mwal span{display:flex;align-items:center;gap:5px}
+#ov .mwal span img{width:20px;height:20px}
 </style>
 
 <canvas id="c"></canvas>
@@ -1749,6 +1767,18 @@ const PRODUCTS={
   captain:{name:'Kaptan Paketi',desc:'Reklam ödülleri reklam izlemeden verilir. Altın ve Hayalet kaplama, Gece kaplama, mor far ve altın sonar.',icon:'ui_emblem'},
   skins1:{name:'Derin Kaplama Paketi',desc:'Buzul, Zümrüt ve Kızıl kaplamalar, buz ve yeşil far, mor sonar.',icon:'iWrench'}
 };
+
+/* ---------- PUAN İSTEME (App Store / Google Play kendi penceresi) ---------- */
+function askReview(){try{
+  const C=window.Capacitor,R=C&&C.isNativePlatform&&C.isNativePlatform()&&C.Plugins&&C.Plugins.AppReview;
+  save.rv=save.rv||{w:0,t:0,n:0};save.rv.w++;
+  const now=Date.now(),gap=60*864e5;
+  if(!R||save.rv.w<2||save.rv.n>=3||now-save.rv.t<gap){store();return;}
+  save.rv.t=now;save.rv.n++;store();
+  setTimeout(()=>{if(state==='end')R.requestReview().catch(()=>{});},2200);
+}catch(e){}}
+
+try{Object.assign(I18N.en,{"İLK DALIŞ":"FIRST DIVE","Kısa eğitimle başla":"Start with a short tutorial","Bugünkü ödül alındı":"Today's reward claimed","+60 hurda, +2 veri":"+60 scrap, +2 data","Denizaltı, yükseltme, başarımlar":"Subs, upgrades, achievements","‹ GERİ":"‹ BACK"});}catch(e){}
 const Monet=(()=>{
   const C=window.Capacitor,native=!!(C&&C.isNativePlatform&&C.isNativePlatform()),plat=native&&C.getPlatform?C.getPlatform():'web';
   const AdMob=native&&C.Plugins&&C.Plugins.AdMob;let store=null,busy=false,adReady=!native;const prices={};
@@ -1837,7 +1867,7 @@ function cosFilter(c){return c.t==='hull'?`hue-rotate(${c.v[0]}deg) saturate(${c
 const ov=$('ov');
 [['--uiPanel','uiPanel'],['--btnN','ui_btnN'],['--btnP','ui_btnP'],['--plate','ui_plate'],['--tabN','ui_tabN'],['--tabS','ui_tabS'],['--div','ui_divider'],['--lampC','ui_lampC'],['--cockW','bgCockW'],['--cockV','bgCockV']].forEach(([v,k])=>{if(ASSETS[k])ov.style.setProperty(v,`url(${ASSETS[k]})`)});
 if(ASSETS.bgHangar)ov.style.setProperty('--hangar',`url(${ASSETS.bgHangar})`);if(ASSETS.keyW)ov.style.setProperty('--kw',`url(${ASSETS.keyW})`);if(ASSETS.keyV)ov.style.setProperty('--kv',`url(${ASSETS.keyV})`);
-function show(html,cls=''){if(!cls&&state==='menu')cls='cockpit';if(state!=='play'||paused)ambStop();ov.innerHTML=html;ov.className=cls;ov.hidden=false;ov.scrollTop=0;document.body.classList.remove('playing');
+function show(html,cls=''){if(!cls&&state==='menu')cls='cockpit';if(state!=='play'||paused)ambStop();const _kp=show._keep,_st=ov.scrollTop;show._keep=false;ov.innerHTML=html;ov.className=cls;ov.hidden=false;ov.scrollTop=_kp?_st:0;if(_kp){requestAnimationFrame(()=>{ov.scrollTop=_st});setTimeout(()=>{ov.scrollTop=_st},150);}const _pt=ov.querySelector('.tabs [aria-pressed="true"],.chtabs [aria-pressed="true"]');if(_pt&&_pt.scrollIntoView)try{_pt.scrollIntoView({block:"nearest",inline:"center"})}catch(e){}document.body.classList.remove('playing');
   ov.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>{ac();GO[b.dataset.go](b.dataset.arg)}));}
 const wallet=()=>`<div class="wallet"><span><img src="${ASSETS.iScrap||''}" alt="">${save.scrap} hurda</span><span><img src="${ASSETS.iData||''}" alt="">${save.data} veri</span></div>`;
 function dailyCard(){const d=dailyInfo();return`<button class="daily" data-go="daily"><b>GÜNLÜK DALIŞ · ${MAPS[d.mi].name}</b><span>Bugünün kuralı: ${d.mod.name}. ${d.mod.desc}</span><small>${d.done?'Bugünün ödülü alındı. Yine de oynayabilirsin.':'İlk başarılı dalışta +60 hurda ve +2 veri.'}</small></button>`;}
@@ -1846,25 +1876,24 @@ const GO={
   splash(){state='menu';show(`<div class="spl" style="display:grid;justify-items:center;text-align:center;gap:10px"><div class="portw"><div class="pv"></div><img src="${ASSETS.ui_port||''}" alt=""></div><h1 class="logo" style="font-size:clamp(44px,10vw,88px)">HADAL<span>SILENT DEPTHS</span></h1>
     <p class="tag">Sessiz kal. Işığını kapat. <b>Aşağı in.</b></p><div style="height:12px"></div><div class="press">${touchUI?'DOKUN VE DAL':'BAŞLAMAK İÇİN TIKLA'}</div></div>`,'splash');
     const go=()=>{ov.removeEventListener('pointerdown',go);removeEventListener('keydown',go);ac();SFX.ping();GO.menu();};ov.addEventListener('pointerdown',go);addEventListener('keydown',go);},
-  menu(){state='menu';if(!ATT)setupAttract();const d=dailyInfo(),s=SUBS[stats().key];
+  menu(){state='menu';if(!ATT)setupAttract();clearInterval(GO._dl);const d=dailyInfo(),s=SUBS[stats().key];
     const nextI=(()=>{let n=0;MAPS.forEach((m,i)=>{if(!isLocked(i)&&!save.best[m.id]&&!n)n=i+1;});return n?n-1:0;})();
-    const parts=Object.values(save.parts).reduce((a,b)=>a+b,0),ico=k=>ASSETS[k]||'';
-    show(`<div class="ttl"><div class="depthline" id="dl">SİNYAL ZAYIF · DERİNLİK ${depthM(P.y)} M · DERİN-7</div>
+    const ico=k=>ASSETS[k]||'',fresh=!Object.keys(save.best).length,nm=MAPS[nextI];
+    const ready=Object.keys(BP_LOC).filter(k=>!save.owned[k]&&subReady(k)).length;
+    const mainT=fresh?'İLK DALIŞ':save.best[nm.id]?'TEKRAR DAL':'DALIŞA DEVAM ET';
+    const mainS=fresh?'Kısa eğitimle başla':nm.name+(nm.deep?' · '+nm.depth[1]+' m':'');
+    show(`<div class="ttl mnu">
     <div class="brand"><div class="embw"><img src="${ico('ui_emblem')}" alt=""></div><h1 class="logo">HADAL<span>SILENT DEPTHS</span></h1></div>
-    <p class="tag">Sesle avlanan kör bir canavar, rakip denizaltılar ve 4600 metrelik karanlık. <b>Sessiz kal, aşağı in.</b></p>
     <div class="nav">
-      <button class="b p" data-go="start" data-arg="${nextI}"><img src="${ico('iDive')}" alt=""><span>${save.best[MAPS[nextI].id]?'TEKRAR DAL':'DALIŞA DEVAM ET'}<small>${MAPS[nextI].name}${MAPS[nextI].deep?' · '+MAPS[nextI].depth[1]+' m':''}</small></span><i>›</i></button>
-      <button class="b" data-go="maps"><img src="${ico('iMap')}" alt=""><span>HARİTALAR<small>${MAPS.filter((m,i)=>!isLocked(i)).length}/${MAPS.length} harita açık</small></span><i>›</i></button>
-      <button class="b" data-go="daily"><img src="${ico('iDaily')}" alt=""><span>GÜNLÜK DALIŞ<small>${MAPS[d.mi].name} · ${d.mod.name}${d.done?' · ödül alındı':' · +60 hurda, +2 veri'}</small></span><i>›</i></button>
-      <button class="b" data-go="garage"><img src="${ico('iWrench')}" alt=""><span>GARAJ<small>${(()=>{const r=Object.keys(BP_LOC).filter(k=>!save.owned[k]&&subReady(k)).length;return r?`${r} denizaltı inşaya hazır`:`Denizaltı, ekipman, yükseltme, ${parts} parça`})()}</small></span><i>›</i></button>
-      <button class="b" data-go="garage" data-arg="logs"><img src="${ico('iTape')}" alt=""><span>KAYITLAR VE BAŞARIMLAR<small>${Object.keys(save.logs).length}/${LORE.length} kayıt · ${Object.keys(save.badges).length}/${BADGES.length} başarım</small></span><i>›</i></button>
-      <div class="btns"><button class="b" data-go="howto" style="flex:1;display:flex;align-items:center;gap:8px"><img src="${ico('iHelp')}" alt="" style="width:26px;height:26px">NASIL OYNANIR</button><button class="b" data-go="settings" data-arg="menu" style="flex:1">AYARLAR</button></div>
+      <button class="b p" data-go="start" data-arg="${nextI}"><img src="${ico('iDive')}" alt=""><span>${mainT}<small>${mainS}</small></span><i>›</i></button>
+      ${fresh?'':`<button class="b" data-go="maps"><img src="${ico('iMap')}" alt=""><span>HARİTALAR<small>${MAPS.filter((m,i)=>!isLocked(i)).length}/${MAPS.length} harita açık</small></span><i>›</i></button>
+      <button class="b" data-go="daily"><img src="${ico('iDaily')}" alt=""><span>GÜNLÜK DALIŞ<small>${d.done?'Bugünkü ödül alındı':'+60 hurda, +2 veri'}</small></span><i>›</i></button>`}
+      <button class="b${ready?' hot':''}" data-go="garage"><img src="${ico('iWrench')}" alt=""><span>GARAJ<small>${ready?`${ready} denizaltı inşaya hazır`:'Denizaltı, yükseltme, başarımlar'}</small></span><i>›</i></button>
+      <div class="btns"><button class="b" data-go="howto" style="flex:1;display:flex;align-items:center;justify-content:center;gap:8px"><img src="${ico('iHelp')}" alt="" style="width:24px;height:24px">NASIL OYNANIR</button><button class="b" data-go="settings" data-arg="menu" style="flex:1">AYARLAR</button></div>
     </div>
-    <div class="prof"><img class="s" src="${ico(s.img)}" alt=""><div><b>${s.name}</b><br><small style="color:var(--muted)">${ABIL[stats().key].name} · ${equipped(stats().key).length}/${s.slots} ekipman</small></div>
-      <div class="w"><span><img src="${ico('iScrap')}" alt="">${save.scrap}</span><span><img src="${ico('iData')}" alt="">${save.data}</span></div></div>
-    <div class="foot">Zorluk: ${DIFF[save.set.diff??1].name} · ${touchUI?'Sol tarafta sürükle, sağdaki düğmeleri kullan':'WASD ile yüz, Q sonar, E yem, R yetenek'}</div></div>`,'title');
-    clearInterval(GO._dl);GO._dl=setInterval(()=>{const e=$('dl');if(!e||state!=='menu'){clearInterval(GO._dl);return;}e.textContent=`SİNYAL ZAYIF · DERİNLİK ${depthM(P.y)} M · DERİN-7`;},500);},
-  howto(){state='menu';show(`<div class="card"><h1 style="font-size:clamp(28px,7vw,40px)">NASIL OYNANIR</h1>
+    <div class="mwal"><img src="${ico(s.img)}" alt=""><b>${s.name}</b><span><img src="${ico('iScrap')}" alt="">${save.scrap}</span><span><img src="${ico('iData')}" alt="">${save.data}</span></div>
+    </div>`,'title');},
+  howto(){state='menu';show(`<div class="card"><div class="head"><h1 style="font-size:clamp(28px,7vw,40px)">NASIL OYNANIR</h1><button class="b" data-go="menu">‹ ANA MENÜ</button></div>
     <ul><li>Rakip yarışçılardan önce çıkışa ulaş. Yatay haritalarda çıkış sağda, iniş ve baca haritalarında aşağıda.</li>
     <li><b>Canavar kördür, sesle avlanır.</b> Hızlanmak, kayaya sürtünmek, sonar ve patlamalar ses çıkarır. Duyulduğunda dur ya da yem at.</li>
     <li><b>Işıklardan uzak dur.</b> Şamandıralar, devriye ışıkları, denizanaları ve plankton görünürlüğünü artırır. Çubuk dolarsa canavar yerini öğrenir.</li>
@@ -1886,7 +1915,7 @@ const GO={
       :`<button class="mapc${b?' done':''}" data-go="start" data-arg="${i}" style="--img:url(${ASSETS[m.card]||ASSETS[m.bg]||''})"><span class="num">${String(n+1).padStart(2,'0')}</span><b>${m.name}</b><small>${m.desc}</small><span class="loot">${(MAP_LOOT[m.id]||[]).map(k=>`<img src="${pIco(k)}" alt="${PARTS[k].name}" title="${PARTS[k].name}">`).join('')}${Object.keys(BP_LOC).some(k=>BP_LOC[k].includes(m.id)&&!save.owned[k]&&!(save.bp[k]||{})[m.id])?'<em>ŞEMA</em>':''}</span><span class="best">${m.deep?(m.depth[1]+' m · '):''}${b?'EN İYİ · '+b.toFixed(1)+' sn':'REKOR · '+m.par+' sn altı'}</span></button>`}).join('')}</div>
     <div class="btns"><button class="b" data-go="menu">GERİ</button><button class="b" data-go="garage">GARAJ</button></div></div>`);},
   start(i){startGame(+i)},
-  garage(tab){state='menu';tab=tab||'subs';
+  garage(tab){tab=tab||'subs';show._keep=state==='menu'&&!ov.hidden&&ov.className==='hangar'&&window._gtab===tab;state='menu';
     const tabs=`<div class="tabs">${[['subs','Denizaltılar'],['mods','Ekipman'],['upg','Yükseltmeler'],['cos','Görünüm'],['inv','Parçalar'],['bdg','Başarımlar'],['logs','Kayıtlar']].map(([k,n])=>`<button class="b" data-go="garage" data-arg="${k}" aria-pressed="${tab===k}">${n}</button>`).join('')}</div>`;
     let body='';const ORDER=['std','scout','stealth','armor','lance','wraith','abyss','levi'];
     if(tab==='subs')body=`<div class="grid2">${ORDER.map(k=>{const s=SUBS[k],own=save.owned[k],sel=save.sub===k,a=ABIL[k];
@@ -1921,7 +1950,7 @@ const GO={
     if(tab==='logs')body=`<p class="sub" style="font-size:13px">Derinlere İniş haritalarında ölü dalgıçların yanında bulunan ses kayıtları. ${Object.keys(save.logs).length}/${LORE.length}</p><div style="display:grid;gap:8px">${LORE.map((L,i)=>save.logs[i]?`<div class="item"><b style="font-size:13px;color:var(--sonar)">${i+1}. ${L.t}</b><small style="color:var(--ink);font-size:13px">${L.x}</small></div>`:`<div class="item"><b style="font-size:13px;color:var(--muted)">${i+1}. Bulunmadı</b></div>`).join('')}</div>`;
     const adK=todayKey(),adN=save.ad.k===adK?save.ad.n:0,adLeft=MONET_CFG.garageDaily-adN;
     const adRow=Monet.canAd()?`<button class="b adb" data-go="adScrap" ${adLeft<=0?'disabled':''}>${Monet.owned('captain')?'KAPTAN':'▶ REKLAM'} · +50 HURDA <small>${adLeft>0?'Bugün '+adLeft+' hak':'Yarın yenilenir'}</small></button>`:'';
-    show(`<div class="card wide"><h1 style="font-size:clamp(28px,7vw,40px)">GARAJ</h1><div class="wrow">${wallet()}${adRow}</div>${tabs}${body}
+    show(`<div class="card wide"><div class="head"><h1 style="font-size:clamp(28px,7vw,40px)">GARAJ</h1><button class="b" data-go="menu">‹ ANA MENÜ</button></div><div class="wrow">${wallet()}${adRow}</div>${tabs}${body}
       <div class="btns"><button class="b p" data-go="maps">DALIŞA BAŞLA</button><button class="b" data-go="menu">ANA MENÜ</button></div></div>`,'hangar');
     window._gtab=tab;},
   pick(k){if(save.owned[k]){save.sub=k;store();}GO.garage('subs')},
@@ -1932,7 +1961,7 @@ const GO={
   buyUp(k){const lv=save.up[k],c=UPG_REC[k][lv];if(lv<3&&canPay(c)){pay(c);save.up[k]++;store();SFX.pick();}GO.garage('upg')},
   settings(back){const row=(id,img,name,on)=>`<button class="tog${on?'':' offs'}" data-go="toggle" data-arg="${id}|${back}"><img src="${ASSETS[img]||''}" alt=""><span>${name}</span><em>${on?'AÇIK':'KAPALI'}</em></button>`;
     const seg=(k,label,opts)=>`<div class="segrow"><span>${label}</span><div class="seg">${opts.map(([v,n])=>`<button class="b" data-go="setv" data-arg="${k}|${v}|${back}" aria-pressed="${String(k==='lang'?LANG:save.set[k])===String(v)}">${n}</button>`).join('')}</div></div>`;
-    show(`<div class="card"><h1 style="font-size:clamp(28px,7vw,40px)">AYARLAR</h1>
+    show(`<div class="card"><div class="head"><h1 style="font-size:clamp(28px,7vw,40px)">AYARLAR</h1><button class="b" data-go="${back==='pause'?'pauseMenu':'menu'}">‹ GERİ</button></div>
       ${seg('lang','Dil / Language',[['tr','Türkçe'],['en','English']])}
       ${row('sound',save.set.sound?'bSound':'bMute','Ses efektleri ve ortam sesi',save.set.sound)}
       ${row('vib','bVib','Titreşim',save.set.vib)}
@@ -1967,6 +1996,25 @@ const GO={
   restore(back){Monet.restore().then(l=>{toastAny(l.length?'Geri yüklendi: '+l.map(k=>PRODUCTS[k].name).join(', '):'Geri yüklenecek satın alma bulunamadı');if(back==='cos')GO.garage('cos');else GO.settings(back||'menu');});},
   quit(){state='menu';paused=false;ambStop();setupAttract();GO.maps()}
 };
+/* ---------- GERİ HAREKETİ (v1.0.1) ---------- */
+(function(){
+  ['menu','maps','garage','howto','settings','reset','splash'].forEach(k=>{const f=GO[k];if(!f)return;GO[k]=function(a){GO._scr=k;GO._arg=a;return f.apply(this,arguments);};});
+  function goBack(){
+    if(ov.hidden){if(state==='play'&&!paused){try{pause()}catch(e){}}return true;}
+    if(state==='play'&&paused){if(GO._scr==='settings'&&GO._arg==='pause'){GO._scr='';GO.pauseMenu();}else GO.resume();return true;}
+    if(state==='dead')return true;
+    if(state==='end'){GO.menu();return true;}
+    if(state==='menu'){if(GO._scr==='menu'||GO._scr==='splash')return false;if(GO._scr==='reset'){GO.settings('menu');return true;}GO.menu();return true;}
+    return true;}
+  window.hadalBack=goBack;
+  addEventListener('keydown',e=>{if(e.code==='Escape'&&(state==='menu'||state==='end')){goBack();e.preventDefault();}});
+  try{const C=window.Capacitor,App=C&&C.isNativePlatform&&C.isNativePlatform()&&C.Plugins&&C.Plugins.App;
+    if(App&&App.addListener)App.addListener('backButton',()=>{if(!goBack()&&App.exitApp)App.exitApp();});}catch(e){}
+  let sx=null,sy=0;
+  ov.addEventListener('touchstart',e=>{const t=e.touches[0];sx=(t.clientX<28&&state==='menu'&&GO._scr!=='menu')?t.clientX:null;sy=t.clientY;},{passive:true});
+  ov.addEventListener('touchend',e=>{if(sx==null)return;const t=e.changedTouches[0];if(t.clientX-sx>80&&Math.abs(t.clientY-sy)<60)goBack();sx=null;},{passive:true});
+})();
+
 let _sgBusy=false,_sgPass=false;function startGame(i,opt){if(_sgBusy)return;if(Monet.native&&!_sgPass){_sgBusy=true;Monet.inter().finally(()=>{_sgBusy=false;_sgPass=true;try{startGame(i,opt);}finally{_sgPass=false;}});return;}ATT=null;newGame(i,opt);state='play';paused=false;ov.hidden=true;document.body.classList.add('playing');toastEl.className='';hudCache={};last=performance.now();
   setBg(bA,abBtn(st.key));showTut();ambStart();document.body.classList.toggle('deep',!!MAP.deep);document.body.classList.toggle('gear',!!MAP.gear);bL._k='';$('logp').hidden=true;
   toast(run.daily?`Günlük dalış · ${run.daily.mod.name}`:MAPS[i].name,'good');}
@@ -1984,7 +2032,7 @@ function end(win,why){
   const freeC=run.conts<2,adC=!freeC&&!run.adCont&&Monet.canAd();
   if(!win&&run.cp&&run.cause!=='rival'&&(freeC||adC)){state='dead';joy=null;boostBtn=false;P.hydro=false;run.lastWhy=why;vib([100,60,200]);
     show(`<div class="card lose"><h1>GÖVDE ÇÖKTÜ</h1><p class="sub">${why}</p><p class="sub">${freeC?`Son kontrol noktasından devam edebilirsin. ${2-run.conts} hakkın kaldı.`:'Ücretsiz hakların bitti. Kısa bir reklam izleyip son işaretçiden bir kez daha devam edebilirsin.'}</p>
-      <div class="btns">${freeC?'<button class="b p" data-go="cont">SON İŞARETÇİDEN DEVAM</button>':`<button class="b p" data-go="adCont">${Monet.owned('captain')?'KAPTAN HAKKIYLA DEVAM':'▶ REKLAM İZLE · DEVAM ET'}</button>`}<button class="b r" data-go="giveup">PES ET</button></div></div>`);return;}state='end';joy=null;boostBtn=false;paused=false;
+      <div class="btns">${freeC?'<button class="b p" data-go="cont">SON İŞARETÇİDEN DEVAM</button>':`<button class="b p" data-go="adCont">${Monet.owned('captain')?'KAPTAN HAKKIYLA DEVAM':'▶ REKLAM İZLE · DEVAM ET'}</button>`}<button class="b r" data-go="giveup">PES ET</button></div></div>`);return;}state='end';joy=null;boostBtn=false;paused=false;if(win)askReview();
   ambStop();$('tut').hidden=true;
   const m=MAP;let scrap=run.scrap,data=run.data,newB=[],dailyPay=false;
   let bonusP=null,bpGot=[];
