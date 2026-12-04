@@ -362,7 +362,7 @@ body.grabbed #bStrike,body.grabbed #bBoost{animation:mashp .35s ease-in-out infi
 @keyframes mashp{to{transform:scale(1.1);filter:brightness(1.4) drop-shadow(0 0 10px rgba(255,180,90,.7))}}
 
 /* ===== v1.0.1 MENÜ AKIŞI ===== */
-#ov .card>.head{position:sticky;top:calc(-1px + env(safe-area-inset-top,0px));z-index:4;background:linear-gradient(180deg,rgba(3,11,15,.97) 70%,rgba(3,11,15,.85));margin-inline:-4px;padding-inline:4px;padding-top:6px;flex-wrap:nowrap}
+#ov .card>.head{flex-wrap:nowrap}#ov .pager{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;margin-top:2px}#ov .pager .b{min-width:44px;min-height:40px;padding:4px 10px;font-size:14px}#ov .pager .pg{font:700 14px var(--f-display);letter-spacing:.1em;color:var(--muted);min-width:64px;text-align:center}#ov .pglist{touch-action:pan-y}#ov .maps .mapc{min-height:112px}#ov .maps .mapc.locked{min-height:96px}#ov .maps .mapc small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}@media (max-height:900px){#ov .card>.daily{display:none}}
 #ov .card>.head h1{min-width:0}
 #ov .card>.head .b{flex:none;white-space:nowrap;font-size:13px;padding:6px 10px}
 #ov .tabs,#ov .chtabs{display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:2px}
@@ -1996,9 +1996,47 @@ const GO={
   restore(back){Monet.restore().then(l=>{toastAny(l.length?'Geri yüklendi: '+l.map(k=>PRODUCTS[k].name).join(', '):'Geri yüklenecek satın alma bulunamadı');if(back==='cos')GO.garage('cos');else GO.settings(back||'menu');});},
   quit(){state='menu';paused=false;ambStop();setupAttract();GO.maps()}
 };
+
+/* ---------- SAYFALAMA (v1.0.1): uzun listeler yerine 1-2-3 sayfa ---------- */
+GO._pg=GO._pg||{};
+function pageList(key){
+  const card=ov.firstElementChild;if(!card||ov.hidden)return;
+  let list=null,best=0;
+  card.querySelectorAll('div').forEach(d=>{if(d.closest('.tabs,.chtabs,.btns,.head,.pager,.item,.mapc,.badge'))return;
+    const n=[...d.children].filter(c=>c.tagName!=='SCRIPT').length;if(n<3)return;const hh=d.offsetHeight;if(hh>best){best=hh;list=d;}});
+  if(!list)return;
+  const items=[...list.children];
+  items.forEach(it=>it.style.display='');
+  const cs=getComputedStyle(ov),pad=(parseFloat(cs.paddingTop)||0)+(parseFloat(cs.paddingBottom)||0);
+  const other=card.offsetHeight-list.offsetHeight+pad;
+  if(card.offsetHeight+pad<=ov.clientHeight+4){list.style.visibility='';return;}
+  const avail=Math.max(150,ov.clientHeight-other-50);
+  const top=e=>e.getBoundingClientRect().top,bot=e=>e.getBoundingClientRect().bottom;
+  const pages=[];let st=0,pt=top(items[0]);
+  for(let i=1;i<items.length;i++){if(bot(items[i])-pt>avail){pages.push([st,i]);st=i;pt=top(items[i]);}}
+  pages.push([st,items.length]);
+  if(pages.length<2){list.style.visibility='';return;}
+  let p=Math.min(GO._pg[key]||0,pages.length-1);
+  const pager=document.createElement('div');pager.className='pager';list.after(pager);list.classList.add('pglist');
+  function draw(){const [a,b]=pages[p];items.forEach((it,i)=>{it.style.display=(i>=a&&i<b)?'':'none'});
+    const n=pages.length;let html=`<button class="b" data-p="${p-1}" ${p?'':'disabled'} aria-label="Önceki">‹</button>`;
+    if(n<=4)for(let i=0;i<n;i++)html+=`<button class="b" data-p="${i}" aria-pressed="${i===p}">${i+1}</button>`;
+    else html+=`<span class="pg">${p+1} / ${n}</span>`;
+    html+=`<button class="b" data-p="${p+1}" ${p<n-1?'':'disabled'} aria-label="Sonraki">›</button>`;
+    pager.innerHTML=html;GO._pg[key]=p;}
+  function go(np){if(np<0||np>=pages.length||np===p)return;p=np;draw();ov.scrollTop=0;try{SFX.ping()}catch(e){}}
+  pager.addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b&&!b.disabled){ac();go(+b.dataset.p);}});
+  let sx=null,sy=0;
+  list.addEventListener('touchstart',e=>{const t=e.touches[0];sx=t.clientX;sy=t.clientY;},{passive:true});
+  list.addEventListener('touchend',e=>{if(sx==null)return;const t=e.changedTouches[0],dx=t.clientX-sx;if(Math.abs(dx)>60&&Math.abs(t.clientY-sy)<50&&sx>30)go(p+(dx<0?1:-1));sx=null;},{passive:true});
+  draw();list.style.visibility='';
+}
+function pageSoon(key){const card=ov.firstElementChild;if(!card)return;
+  const imgs=[...ov.querySelectorAll('img')].filter(i=>!i.complete);
+  Promise.race([Promise.all(imgs.map(i=>i.decode?i.decode().catch(()=>{}):0)),new Promise(r=>setTimeout(r,350))]).then(()=>requestAnimationFrame(()=>{try{pageList(key)}catch(e){}}));}
 /* ---------- GERİ HAREKETİ (v1.0.1) ---------- */
 (function(){
-  ['menu','maps','garage','howto','settings','reset','splash'].forEach(k=>{const f=GO[k];if(!f)return;GO[k]=function(a){GO._scr=k;GO._arg=a;return f.apply(this,arguments);};});
+  ['menu','maps','garage','howto','settings','reset','splash'].forEach(k=>{const f=GO[k];if(!f)return;GO[k]=function(a){GO._scr=k;GO._arg=a;const r=f.apply(this,arguments);if(k==='maps')pageSoon('m'+GO._ch);else if(k==='garage')pageSoon('g'+(window._gtab||'subs'));return r;};});
   function goBack(){
     if(ov.hidden){if(state==='play'&&!paused){try{pause()}catch(e){}}return true;}
     if(state==='play'&&paused){if(GO._scr==='settings'&&GO._arg==='pause'){GO._scr='';GO.pauseMenu();}else GO.resume();return true;}
@@ -2062,7 +2100,7 @@ function end(win,why){
     ${bpBox(win,bpGot)}${whyBox}${topBox}
     ${newB.length?`<h2>Yeni başarımlar</h2><div class="newb">${newB.map(b=>`<div class="badge yes"><img src="${ASSETS[b.img]||''}" alt=""><b>${b.name}</b></div>`).join('')}</div>`:''}
     ${wallet()}${dblBtn}
-    <div class="btns">${next?`<button class="b p" data-go="start" data-arg="${MI+1}">SONRAKİ HARİTA</button>`:''}<button class="b ${next?'':'p'}" data-go="retry">${run.daily?'GÜNLÜĞÜ TEKRAR DAL':'TEKRAR DAL'}</button><button class="b" data-go="garage">GARAJ</button><button class="b" data-go="maps">HARİTALAR</button></div></div>`,win?'':'');
+    <div class="btns">${next?`<button class="b p" data-go="start" data-arg="${MI+1}">SONRAKİ HARİTA</button>`:''}<button class="b ${next?'':'p'}" data-go="retry">${run.daily?'GÜNLÜĞÜ TEKRAR DAL':'TEKRAR DAL'}</button><button class="b" data-go="garage">GARAJ</button><button class="b" data-go="maps">HARİTALAR</button><button class="b" data-go="menu">ANA MENÜ</button></div></div>`,win?'':'');
 }
 
 let ATT=null;
